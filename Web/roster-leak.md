@@ -1,8 +1,8 @@
 [← All write-ups](../README.md)
 
-# 05. Roster Leak (Web)
+# Roster Leak (Web)
 
-**Event:** UNIT7000 | **Category:** Web | **Difficulty:** Easy | **Points:** <!-- TODO: points --> | **Date solved:** 2026-11-29
+**Event:** UNIT7000 CTF | **Category:** Web | **Difficulty:** Easy | **Points:** <!-- TODO: points --> | **Date solved:** 2026-11-29
 
 ---
 
@@ -26,7 +26,7 @@ GET /api/me        -> { "id": 7 }     (my recruit id)
 GET /api/users/7   -> my full record
 ```
 
-The record endpoint is `GET /api/users/<id>` and the id comes straight from `/api/me`. Nothing ties the requested id to my session — textbook IDOR. The tell: a caller-controlled, sequential integer id with no ownership check.
+The record endpoint is `GET /api/users/<id>` and the id comes straight from `/api/me`. Nothing ties the requested id to my session: textbook IDOR. The tell: a caller-controlled, sequential integer id with no ownership check.
 
 ---
 
@@ -61,7 +61,7 @@ The record endpoint is `GET /api/users/<id>` and the id comes straight from `/ap
 
 ### Solver Script
 
-`05-spartan-roster/solve.js` (browser console)
+`roster-leak/solve.js` (browser console)
 
 ```javascript
 // Run in the DevTools console on the authed tab.
@@ -83,14 +83,14 @@ The record endpoint is `GET /api/users/<id>` and the id comes straight from `/ap
 
 ### Tools Used
 
-- Browser DevTools (Network) — found `/api/me` and `/api/users/<id>`
-- `app.js` source — confirmed the real endpoint path
-- Browser console (fetch) — enumerated records by id
+- Browser DevTools (Network): found `/api/me` and `/api/users/<id>`
+- `app.js` source: confirmed the real endpoint path
+- Browser console (fetch): enumerated records by id
 
 ---
 
 ### Key Takeaways
 
-- Don't trust the Network "File" column — it shows the last path segment only; confirm the full URL in Headers or the client JS.
-- A uniform `200 + identical HTML` across an id sweep means you're hitting a SPA catch-all, not the API — find the real route before concluding.
+- Don't trust the Network "File" column: it shows the last path segment only; confirm the full URL in Headers or the client JS.
+- A uniform `200 + identical HTML` across an id sweep means you're hitting a SPA catch-all, not the API. Find the real route before concluding.
 - IDOR hunt pattern: find the object id in a request, confirm it's caller-controlled and unverified, then increment/swap it.

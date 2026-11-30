@@ -1,8 +1,8 @@
 [← All write-ups](../README.md)
 
-# 01. To Print or Not to Print (Reverse Engineering)
+# To Print or Not to Print (Reverse Engineering)
 
-**Event:** Unit7000 CTF | **Category:** reverse-engineering | **Difficulty:** easy | **Points:** <!-- TODO: points --> | **Date solved:** 2026-11-29
+**Event:** UNIT7000 CTF | **Category:** reverse-engineering | **Difficulty:** easy | **Points:** <!-- TODO: points --> | **Date solved:** 2026-11-29
 
 ---
 
@@ -39,7 +39,7 @@ There are 26 `You are as ... ! Speak your mind!` lines across two scenes.
 
 ### Reconnaissance
 
-The "script for a play" framing — named characters (Romeo, Juliet), `Act`/`Scene`, `[Enter ...]` / `[Exeunt]` stage directions, and dialogue built from flowery similes — plus the "old timey language" hint is the fingerprint of the **Shakespeare Programming Language (SPL)**: the play *is* the program. The repeated `Speak your mind!` is SPL's "output a character," so the program prints a string one character at a time — the flag.
+The "script for a play" framing (named characters (Romeo, Juliet), `Act`/`Scene`, `[Enter ...]` / `[Exeunt]` stage directions, and dialogue built from flowery similes), plus the "old timey language" hint is the fingerprint of the **Shakespeare Programming Language (SPL)**: the play *is* the program. The repeated `Speak your mind!` is SPL's "output a character," so the program prints a string one character at a time: the flag.
 
 The value rules I needed to read it:
 
@@ -64,7 +64,7 @@ The value rules I needed to read it:
 
    Line 2 uses `the difference between yourself and ...` → `85 - 30 = 55 = '7'`, line 3 → `55 + 68 = 123 = '{'`. That `U7{` prefix matches the platform's flag format, so the approach was right.
 
-2. Rather than decode all 26 lines by hand, I wrote a small recursive parser (`solve.py`) that evaluates each simile and prints the characters in order. Key detail: `summer's day` and `stone wall` are **single two-word nouns** — I collapse each to one token before counting adjectives, otherwise every character after them shifts.
+2. Rather than decode all 26 lines by hand, I wrote a small recursive parser (`solve.py`) that evaluates each simile and prints the characters in order. Key detail: `summer's day` and `stone wall` are **single two-word nouns**, so I collapse each to one token before counting adjectives, otherwise every character after them shifts.
 
 3. Ran it:
 
@@ -74,9 +74,9 @@ The value rules I needed to read it:
    # flag:   U7{4ll_th3_w0rld5_4_st4g3}
    ```
 
-Reads as *"all the world's a stage"* — the play's own opening line.
+Reads as *"all the world's a stage"*, the play's own opening line.
 
-Alternative path (didn't need it): install an SPL interpreter and run the file directly — `pip install shakespearelang`, then `shakespeare run "To Print or Not to Print.spl"`.
+Alternative path (didn't need it): install an SPL interpreter and run the file directly: `pip install shakespearelang`, then `shakespeare run "To Print or Not to Print.spl"`.
 
 ---
 
@@ -89,7 +89,7 @@ Alternative path (didn't need it): install an SPL interpreter and run the file d
 
 ### Solver Script
 
-`01-to-print-or-not-to-print/solve.py`
+`to-print-or-not-to-print/solve.py`
 
 ```python
 #!/usr/bin/env python3
@@ -137,8 +137,8 @@ print("".join(chr(v) for v in out))
 
 ### Tools Used
 
-- Python 3 — wrote a recursive parser to evaluate the SPL arithmetic and print the characters
-- shakespearelang (optional) — SPL interpreter that runs the file directly, if you'd rather not hand-roll a parser
+- Python 3: wrote a recursive parser to evaluate the SPL arithmetic and print the characters
+- shakespearelang (optional): SPL interpreter that runs the file directly, if you'd rather not hand-roll a parser
 
 ---
 
@@ -146,4 +146,4 @@ print("".join(chr(v) for v in out))
 
 - A "play" with Romeo/Juliet, Acts/Scenes and `Enter`/`Exeunt` = Shakespeare Programming Language; `Speak your mind` = print a character.
 - SPL value model in one line: noun = ±1, each adjective ×2, `sum`/`difference` combine, `yourself` is the running value.
-- Watch for multi-word nouns (`summer's day`, `stone wall`) — miscounting their adjectives shifts every character after them. When output turns to garbage partway through, suspect a tokenization bug like this.
+- Watch for multi-word nouns (`summer's day`, `stone wall`): miscounting their adjectives shifts every character after them. When output turns to garbage partway through, suspect a tokenization bug like this.

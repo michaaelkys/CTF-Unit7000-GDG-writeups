@@ -1,13 +1,13 @@
 [← All write-ups](../README.md)
 
-# 01. Field Notebook (OSINT)
+# Field Notebook (OSINT)
 
-**Event:** UNIT7000 | **Category:** OSINT | **Difficulty:** Hard | **Points:** <!-- TODO: points --> | **Date solved:** 2026-11-29
+**Event:** UNIT7000 CTF | **Category:** OSINT | **Difficulty:** Hard | **Points:** <!-- TODO: points --> | **Date solved:** 2026-11-29
 
 ---
 
 ### Challenge Description
-I was handed one page from a field agent's notebook — six lines, no labels. Each line pins one spot in the Philippines. The task: take the first letter of the city or municipality (the LGU, not the barangay or district) each point falls in, in order. The six letters spell a word for something hidden.
+I was handed one page from a field agent's notebook: six lines, no labels. Each line pins one spot in the Philippines. The task: take the first letter of the city or municipality (the LGU, not the barangay or district) each point falls in, in order. The six letters spell a word for something hidden.
 
 ```text
 1. 51P YN 18972 43423
@@ -32,14 +32,14 @@ Each line is a **different** coordinate format. I identified them by shape befor
 | 5 | `6QR7456C+WQ` | Open Location Code | the `+` is the Plus Code separator |
 | 6 | `$GPGGA,...` | NMEA 0183 | `$GPGGA` GPS fix sentence |
 
-The anomaly that framed the whole solve: `51P` shows up in both #1 and #4, so they're the same UTM zone but two different notations — not the same point.
+The anomaly that framed the whole solve: `51P` shows up in both #1 and #4, so they're the same UTM zone but two different notations, not the same point.
 
 ---
 
 ### Investigation
 
 1. **NMEA (#6)** is readable by hand. `1449.8840,N` = 14° 49.8840′ = **14.8314° N**; `12017.0100,E` = 120° 17.0100′ = **120.2835° E**.
-2. **The rest I decoded in Python.** No internet and no geo libraries in my environment, so I implemented each decoder from first principles (MGRS/UTM inverse Transverse Mercator, geohash base32, OLC grid, Maidenhead). Script in `01-field-notebook/solve.py`.
+2. **The rest I decoded in Python.** I implemented each decoder in pure Python from first principles, with no geo libraries (MGRS/UTM inverse Transverse Mercator, geohash base32, OLC grid, Maidenhead). Script in `field-notebook/solve.py`.
 3. **Decoded coordinates and the LGU each lands in:**
 
 | # | Format | Lat, Lon | LGU | First letter |
@@ -52,23 +52,27 @@ The anomaly that framed the whole solve: `51P` shows up in both #1 and #4, so th
 | 6 | NMEA | 14.8314, 120.2835 | Olongapo City | **O** |
 
 4. **Verification:** every point lands essentially on a city centre, which is also the check that my hand-written MGRS and Maidenhead decoders are correct.
-5. **Read the acrostic**, lines 1→6: **T-I-N-A-G-O**. *Tinago* is Filipino for "hidden" — exactly "a word for something hidden," so the chain confirms itself.
+5. **Read the acrostic**, lines 1 to 6: **T-I-N-A-G-O**. *Tinago* is Filipino for "hidden", which is exactly "a word for something hidden", so the city list confirms itself.
+6. **Find the city for the second half of the flag.** TINAGO was only half the answer; the flag also needed a city, and that was the real wall. My first idea was that the puzzle wanted a city that has a **Barangay Tinago**, so I submitted `U7{tinago_naga}` and `U7{tinago_iloilo}`. Both were wrong (see Pivots).
+7. **Re-read *tinago* as a place, not a barangay.** The six letters spell "something hidden", and the most famous "hidden" thing in the Philippines is **Tinago Falls**, literally "the hidden falls". Tinago Falls is the landmark everyone ties to **Iligan City** (Lanao del Norte). That gave `U7{tinago_iligan}`, which was accepted.
 
 ---
 
 ### Pivots & Dead Ends
 - **Tried:** reading line 3 `PK13op20LS` as a Mapcode/geohash variant → **Result:** the alphabet and length didn't fit either → **Why it failed:** it's a Maidenhead extended locator (grid-square pattern), not a mapcode → **Pivot to:** Maidenhead decode, which gave a sane Bicol coordinate.
 - **Tried:** mapping each point to its province only → **Result:** fast but useless → **Why it failed:** the puzzle asks for the LGU (city/municipality); the first letters need the city name → **Pivot to:** resolving each coordinate to the actual city.
-- **Tried:** calling #4 (14.5875, 121.1768) by nearest big name → **Result:** it sits right on the Antipolo/Taytay/Cainta edge → **Why it taught me:** border points need the exact centre; Taytay/Cainta sit ~121.13 (west), the point is ~121.177 = Antipolo → **Pivot to:** Antipolo, whose "A" completes TINAGO.
+- **Tried:** calling #4 (14.5875, 121.1768) by nearest big name → **Result:** it sits right on the Antipolo/Taytay/Cainta edge → **What it taught me:** border points need the exact centre; Taytay/Cainta sit ~121.13 (west), the point is ~121.177 = Antipolo → **Pivot to:** Antipolo, whose "A" completes TINAGO.
 - **Tried:** MGRS northing straight from the grid letters → **Result:** ambiguous (northing repeats every 2,000 km) → **Why:** you must pick the band that lands in 51P's latitude range → **Pivot to:** constrain to 8–16° N, which fixes Tacloban.
+- **Tried:** `U7{tinago_naga}` and `U7{tinago_iloilo}`, reading the city as one with a Barangay Tinago → **Result:** both rejected → **Why it failed:** *tinago* isn't pointing at a barangay name; the puzzle wants the place the word itself is famous for → **Pivot to:** treat TINAGO as a landmark.
+- **Tried:** thinking of *tinago* as "hidden" + a landmark → **Result:** **Tinago Falls** ("the hidden falls") in **Iligan City** → `U7{tinago_iligan}` accepted → **What it taught me:** when the decoded word is a common Filipino word, check what famous place carries that name before guessing administrative units.
 
 ---
 
 ### Solver Script
-Full script at `01-field-notebook/solve.py`. It decodes all six formats to latitude/longitude (no external libraries); the LGU lookup I did by map.
+Full script at `field-notebook/solve.py`. It decodes all six formats to latitude/longitude (no external libraries); the LGU lookup I did by map.
 
 ```python
-# 01-field-notebook/solve.py  — decode six coordinate formats to lat/lon
+# field-notebook/solve.py: decode six coordinate formats to lat/lon
 import math
 
 # ---- #6 NMEA GGA: ddmm.mmmm -> decimal degrees ----
@@ -147,14 +151,15 @@ for name,(la,lo) in pts:
 ---
 
 ### Tools Used
-- Python 3 — hand-rolled decoders for MGRS, UTM, geohash, Maidenhead, Open Location Code, NMEA
-- Google Maps — confirming which LGU each coordinate falls in
-- Online UTM/MGRS and geohash converters — cross-checking the hand-decoded coordinates
+- Python 3: hand-rolled decoders for MGRS, UTM, geohash, Maidenhead, Open Location Code, NMEA
+- Google Maps: confirming which LGU each coordinate falls in
+- Online UTM/MGRS and geohash converters: cross-checking the hand-decoded coordinates
 
 ---
 
 ### Key Takeaways
-- Recognise coordinate formats on sight — MGRS (zone+square+digits), UTM (zone+6/7 digits), geohash (short lowercase), Maidenhead (AA00aa), Plus Code (`+`), NMEA (`$GPGGA`).
+- Recognise coordinate formats on sight: MGRS (zone+square+digits), UTM (zone+6/7 digits), geohash (short lowercase), Maidenhead (AA00aa), Plus Code (`+`), NMEA (`$GPGGA`).
 - Map to the exact administrative unit the puzzle asks for; border points need the city centre, not the province.
-- The target answer doubles as a checksum — a real word falling out of the first letters means the city list is right.
+- A decoded word can be a clue in its own right: TINAGO pointed to Tinago Falls, so the city came from the landmark, not from a barangay list.
+- The target answer doubles as a checksum: a real word falling out of the first letters means the city list is right.
 - Next time I'd script the whole convert-and-plot step and drop the points on a map in one pass instead of checking cities one by one.

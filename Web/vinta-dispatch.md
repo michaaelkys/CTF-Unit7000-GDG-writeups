@@ -1,8 +1,8 @@
 [← All write-ups](../README.md)
 
-# 06. Vinta Dispatch (Web)
+# Vinta Dispatch (Web)
 
-**Event:** UNIT7000 | **Category:** Web | **Difficulty:** Easy | **Points:** <!-- TODO: points --> | **Date solved:** 2026-11-29
+**Event:** UNIT7000 CTF | **Category:** Web | **Difficulty:** Easy | **Points:** <!-- TODO: points --> | **Date solved:** 2026-11-29
 
 ---
 
@@ -25,7 +25,7 @@ DevTools → Network on load:
 GET /api/dispatch -> { "sailings": [ {vessel, route, time} x3 ] }
 ```
 
-No cookies, no Authorization header, no query params on the request. With no session to tamper with, the role gate had to live elsewhere — so I read the page bundle. The anomaly in `app.js`:
+No cookies, no Authorization header, no query params on the request. With no session to tamper with, the role gate had to live elsewhere, so I read the page bundle. The anomaly in `app.js`:
 
 ```javascript
 fetch("/api/dispatch", { headers: { "x-dispatch-role": "sailor" } })
@@ -61,13 +61,13 @@ The client **sends its own role** in a header, hardcoded to `"sailor"`. That's a
 ### Pivots & Dead Ends
 
 - **Tried:** looking for a role cookie / JWT to flip → **Result:** `/api/dispatch` had **no cookies or auth headers at all** → **Why:** the server doesn't use a session for this → **Pivot to:** reading `app.js` to find how the role is sent.
-- **Tried:** hitting `/dispatch` (as shown in the Network File column) → **Result:** would miss — real path is `/api/dispatch` → **Why:** the File column truncates to the last path segment → **Pivot to:** the full `/api/dispatch` path from the bundle.
+- **Tried:** hitting `/dispatch` (as shown in the Network File column) → **Result:** would miss, since the real path is `/api/dispatch` → **Why:** the File column truncates to the last path segment → **Pivot to:** the full `/api/dispatch` path from the bundle.
 
 ---
 
 ### Solver Script
 
-`06-vinta-dispatch/solve.js` (browser console)
+`vinta-dispatch/solve.js` (browser console)
 
 ```javascript
 // Replay /api/dispatch with an elevated client-supplied role header.
@@ -90,14 +90,14 @@ The client **sends its own role** in a header, hardcoded to `"sailor"`. That's a
 
 ### Tools Used
 
-- Browser DevTools (Network) — saw `/api/dispatch` with no auth
-- Next.js page bundle (`app.js`) — found the hardcoded `x-dispatch-role` header
-- Browser console (fetch) — replayed with `captain`
+- Browser DevTools (Network): saw `/api/dispatch` with no auth
+- Next.js page bundle (`app.js`): found the hardcoded `x-dispatch-role` header
+- Browser console (fetch): replayed with `captain`
 
 ---
 
 ### Key Takeaways
 
-- When there's no cookie/token but access is still "gated," suspect a **client-supplied header/param** the UI sends silently — read the JS to find it.
+- When there's no cookie/token but access is still "gated," suspect a **client-supplied header/param** the UI sends silently. Read the JS to find it.
 - Replaying a request with a changed header is a one-liner in the console; no proxy needed for a quick test.
-- Client-set role headers are the same anti-pattern as `isAdmin=true` in a cookie — never trust the client.
+- Client-set role headers are the same anti-pattern as `isAdmin=true` in a cookie. Never trust the client.

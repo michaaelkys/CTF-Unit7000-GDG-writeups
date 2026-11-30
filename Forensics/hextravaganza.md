@@ -1,22 +1,22 @@
 [← All write-ups](../README.md)
 
-# 13. HEXtravaganza (Forensics)
+# HEXtravaganza (Forensics)
 
-**Event:** UNIT7000 | **Category:** Forensics | **Difficulty:** Easy | **Points:** <!-- TODO: points --> | **Date solved:** 2026-11-29
+**Event:** UNIT7000 CTF | **Category:** Forensics | **Difficulty:** Easy | **Points:** <!-- TODO: points --> | **Date solved:** 2026-11-29
 
 ---
 
 ### Challenge Description
-> I zipped a file yesterday, but today there's a password locking me out — and I don't remember setting one. The README opens fine, I don't know what the problem is.
+> I zipped a file yesterday, but today there's a password locking me out, and I don't remember setting one. The README opens fine, I don't know what the problem is.
 
 ```text
-Flag.zip  — Flag.txt (shows as password-protected) + readme.txt (opens fine)
+Flag.zip: Flag.txt (shows as password-protected) + readme.txt (opens fine)
 ```
 
 ---
 
 ### Reconnaissance
-`readme.txt` extracted without a password, so I started there. The archive marks `Flag.txt` as encrypted even though no password was ever set — that mismatch is the whole challenge. I looked at the raw header with a hex editor:
+`readme.txt` extracted without a password, so I started there. The archive marks `Flag.txt` as encrypted even though no password was ever set. That mismatch is the whole challenge. I looked at the raw header with a hex editor:
 
 ```bash
 xxd Flag.zip | head -n 2
@@ -43,23 +43,23 @@ xxd Flag.zip | head -n 2
 ---
 
 ### Exploitation
-1. Opened the ZIP in a hex editor and found the two `09` values — the general-purpose bit flag in the local file header (offset `0x06`) and in the central directory (offset `0x16C`).
+1. Opened the ZIP in a hex editor and found the two `09` values: the general-purpose bit flag in the local file header (offset `0x06`) and in the central directory (offset `0x16C`).
 2. Changed both `09` → `08`, clearing the encryption bit.
 3. Saved and reopened: no password prompt. Extracted `Flag.txt` and read the flag.
 
-Automated version (finds and clears both automatically) in `13-hextravaganza/solve.py`.
+Automated version (finds and clears both automatically) in `hextravaganza/solve.py`.
 
 ---
 
 ### Pivots & Dead Ends
-- **Tried:** taking clue 1 literally — "the friends we made along the way" as the password → **Result:** nothing opened → **Why it failed:** it's a troll hint; there is no real password → **Pivot to:** clue 2.
-- **Tried:** cracking it as a real password — `zip2john Flag.zip > hash && john --wordlist=rockyou.txt hash` → **Result:** John ran through all of rockyou and cracked nothing → **Why it taught me:** you can't crack a password that was never set — the encryption flag is fake → **Pivot to:** editing the header bytes.
+- **Tried:** taking clue 1 literally ("the friends we made along the way" as the password) → **Result:** nothing opened → **Why it failed:** it's a troll hint; there is no real password → **Pivot to:** clue 2.
+- **Tried:** cracking it as a real password: `zip2john Flag.zip > hash && john --wordlist=rockyou.txt hash` → **Result:** John ran through all of rockyou and cracked nothing → **What it taught me:** you can't crack a password that was never set; the encryption flag is fake → **Pivot to:** editing the header bytes.
 - **Tried:** `zip -FF Flag.zip --out fixed.zip` to "repair" the archive → **Result:** it salvaged `readme.txt` but `Flag.txt` still prompted for a password → **Why:** `-FF` rebuilds structure, it doesn't touch the encryption bit → **Pivot to:** clearing bit 0 by hand in both headers.
 
 ---
 
 ### Solver Script
-`13-hextravaganza/solve.py`:
+`hextravaganza/solve.py`:
 ```python
 # Clear bit 0 (0x01) of the general-purpose flag in every local file header (+6)
 # and central directory header (+8). Then: unzip clean.zip
@@ -80,14 +80,14 @@ open("clean.zip", "wb").write(d)
 ---
 
 ### Tools Used
-- Base64 decoder — clue 1, and first stage of clue 2
-- ROT13 decoder — second stage of clue 2
-- Hex editor (`xxd` / `hexedit`) — find and clear the encryption bit
-- `zip2john` + John the Ripper — confirmed there is no real password (dead end)
+- Base64 decoder: clue 1, and first stage of clue 2
+- ROT13 decoder: second stage of clue 2
+- Hex editor (`xxd` / `hexedit`): find and clear the encryption bit
+- `zip2john` + John the Ripper: confirmed there is no real password (dead end)
 
 ---
 
 ### Key Takeaways
 - The ZIP general-purpose bit flag's bit 0 (`0x01`) marks an entry encrypted; set it on an unencrypted file and every tool demands a password that can never work.
-- That flag lives in two places — local header (offset +6) and central directory (offset +8) — so you must clear both.
+- That flag lives in two places: local header (offset +6) and central directory (offset +8), so you must clear both.
 - "I didn't set a password" + an encrypted flag = fake encryption: edit the header, don't waste time cracking.

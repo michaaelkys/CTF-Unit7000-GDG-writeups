@@ -1,8 +1,8 @@
 [← All write-ups](../README.md)
 
-# 08. TheFounder (OSINT)
+# TheFounder (OSINT)
 
-**Event:** UNIT7000 | **Category:** OSINT | **Difficulty:** Easy | **Points:** 90  (150 base − 2 hints × 30) | **Date solved:** 2026-11-29
+**Event:** UNIT7000 CTF | **Category:** OSINT | **Difficulty:** Easy | **Points:** 90  (150 base − 2 hints × 30) | **Date solved:** 2026-11-29
 
 ---
 
@@ -22,14 +22,14 @@ Hints:
 - One of the founder's github sites.
 ```
 
-No files, no connection string — just the riddle and the slug.
+No files, no connection string, just the riddle and the slug.
 
 ---
 
 ### Reconnaissance
 
 - The slug `whoishuntsman` is the real pivot: find the user **huntsman**.
-- On the platform scoreboard the only match is **`@superhuntsman`**, whose profile role is **Admin** — the founder.
+- On the platform scoreboard the only match is **`@superhuntsman`**, whose profile role is **Admin**, the founder.
 - The riddle's "terminal... only a prompt" / "hollows of the interface" points at an **interactive terminal** site, and the hint confirms it's one of the founder's **GitHub Pages** sites.
 
 ---
@@ -64,7 +64,7 @@ No files, no connection string — just the riddle and the slug.
 
 ### Pivots & Dead Ends
 
-- **Tried:** searching "UNIT7000 founder huntsman" → **Result:** surfaced *Team Hunter* (`hunter-frontend.pages.dev`, Amrita Univ., India) → **Why it failed:** unrelated — a fuzzy name match; UNIT7000 is the **Zamboanga** Cyber Defenders group (confirmed via `unit7000.org` meta description) → **Pivot to:** the slug handle, not a web team.
+- **Tried:** searching "UNIT7000 founder huntsman" → **Result:** surfaced *Team Hunter* (`hunter-frontend.pages.dev`, Amrita Univ., India) → **Why it failed:** unrelated, a fuzzy name match; UNIT7000 is the **Zamboanga** Cyber Defenders group (confirmed via `unit7000.org` meta description) → **Pivot to:** the slug handle, not a web team.
 - **Tried:** image metadata/stego on `hunt3r_logo.jpeg`, `favicon.png`, `unit7000-og.png` (exiftool/strings/binwalk) → **Result:** all clean → **Why:** "pixels dream" was a red herring → **Pivot to:** other surfaces.
 - **Tried:** DNS TXT / `whois` on unit7000.org and subdomains (the slug *looked* like a `whois` pun) → **Result:** only SPF → **Pivot to:** the platform profile.
 - **Tried:** the founder's profile API `/api/users/<id>` for superhuntsman → **Result:** clean JSON (`bio:null`, `socials:{}`) and clean response headers, no flag → **Why:** nothing hidden in the profile object → **Pivot to:** the GitHub-sites hint.
@@ -81,15 +81,15 @@ No files, no connection string — just the riddle and the slug.
 
 ### Tools Used
 
-- Platform scoreboard — identified the Admin/founder `@superhuntsman`
-- GitHub (profile + Pages repo) — found `HuntsmanSec.github.io`
-- The site's interactive terminal (`ls`, `cat`) — read `flag.txt`
+- Platform scoreboard: identified the Admin/founder `@superhuntsman`
+- GitHub (profile + Pages repo): found `HuntsmanSec.github.io`
+- The site's interactive terminal (`ls`, `cat`): read `flag.txt`
 
 ---
 
 ### Key Takeaways
 
-- In OSINT the **slug/username is usually the literal pivot** — `whoishuntsman` meant "find the user *huntsman*." Chase the handle (scoreboard → GitHub) before deep technical recon.
-- A hacker's **GitHub Pages terminal portfolio** is a classic hiding spot — once in a fake shell, just `ls` / `cat`; the flag is often a plain `flag.txt`.
-- Confirm the **org identity early** — one meta-description check would have killed the wrong "Team Hunter" rabbit hole immediately.
-- Read the **flag-format hint first** — I grepped `U7{` for a while when the format was `hunt{}`.
+- In OSINT the **slug/username is usually the literal pivot**: `whoishuntsman` meant "find the user *huntsman*." Chase the handle (scoreboard → GitHub) before deep technical recon.
+- A hacker's **GitHub Pages terminal portfolio** is a classic hiding spot. Once in a fake shell, just `ls` / `cat`; the flag is often a plain `flag.txt`.
+- Confirm the **org identity early**: one meta-description check would have killed the wrong "Team Hunter" rabbit hole immediately.
+- Read the **flag-format hint first**: I grepped `U7{` for a while when the format was `hunt{}`.

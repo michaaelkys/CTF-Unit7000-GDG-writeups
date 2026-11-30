@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Unit7000 CTF - "To Print or Not to Print" (reverse-engineering)
+UNIT7000 CTF - "To Print or Not to Print" (reverse-engineering)
 Decoder for the Shakespeare Programming Language (SPL) source.
 
 Rules used:

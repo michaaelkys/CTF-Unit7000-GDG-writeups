@@ -1,8 +1,8 @@
 [← All write-ups](../README.md)
 
-# 07. Shield Wall (Web)
+# Shield Wall (Web)
 
-**Event:** UNIT7000 | **Category:** Web | **Difficulty:** Medium | **Points:** <!-- TODO: points --> | **Date solved:** 2026-11-29
+**Event:** UNIT7000 CTF | **Category:** Web | **Difficulty:** Medium | **Points:** <!-- TODO: points --> | **Date solved:** 2026-11-29
 
 ---
 
@@ -33,13 +33,13 @@ Base64url-decoding the payload (before the `.`):
 {"user":"recruit","role":"recruit"}
 ```
 
-I can't forge a valid signature (secret hidden), so the only way in is a **verification flaw**. The tell was the hint's conditional — "**if** the signature is checked."
+I can't forge a valid signature (secret hidden), so the only way in is a **verification flaw**. The tell was the hint's conditional: "**if** the signature is checked."
 
 ---
 
 ### Investigation
 
-I forged the payload to `{"user":"commander","role":"commander"}` and probed how the server handles the signature across three variants (see `07-shield-wall/solve.py`):
+I forged the payload to `{"user":"commander","role":"commander"}` and probed how the server handles the signature across three variants (see `shield-wall/solve.py`):
 
 | Cookie sent | Result |
 |---|---|
@@ -47,7 +47,7 @@ I forged the payload to `{"user":"commander","role":"commander"}` and probed how
 | forged payload **+ empty signature** (`payload.`) | `200 {"vault":"U7{...}"}` |
 | forged payload **+ no signature** (`payload`) | `200 {"vault":"U7{...}"}` |
 
-The server rejects a *wrong* signature (401) but **skips verification entirely when the signature is empty/absent** — "verify only if present." Sending a `commander` payload with no signature opened the vault.
+The server rejects a *wrong* signature (401) but **skips verification entirely when the signature is empty/absent** ("verify only if present"). Sending a `commander` payload with no signature opened the vault.
 
 ---
 
@@ -55,13 +55,13 @@ The server rejects a *wrong* signature (401) but **skips verification entirely w
 
 - **Tried:** forging a valid HMAC → **Result:** impossible, secret hidden → **Why:** that's the whole point of the scheme → **Pivot to:** attacking the *verification logic* instead of signing.
 - **Tried:** forged payload **+ reused signature** → **Result:** `401 Sign in first` → **Why:** verification DOES run when a signature is present, and a tampered payload breaks the MAC → **Pivot to:** the **empty/absent** signature case, which bypasses the check.
-- Note: not the JWT `alg:none` bug (no alg header here), but the same family — accepting a token whose integrity was never verified.
+- Note: not the JWT `alg:none` bug (no alg header here), but the same family: accepting a token whose integrity was never verified.
 
 ---
 
 ### Solver Script
 
-`07-shield-wall/solve.py`
+`shield-wall/solve.py`
 
 ```python
 import requests
@@ -91,14 +91,14 @@ for name, val in variants.items():
 
 ### Tools Used
 
-- `app.js` source — endpoints + cookie name
-- Python (base64) — decode payload, forge `commander` payload
-- Python `requests` — replay `/api/vault` with each signature variant
+- `app.js` source: endpoints + cookie name
+- Python (base64): decode payload, forge `commander` payload
+- Python `requests`: replay `/api/vault` with each signature variant
 
 ---
 
 ### Key Takeaways
 
 - When you can't forge a signature, attack the *verification logic*: try empty sig, missing sig, `alg:none`, and a wrong-but-present sig to map how the server branches.
-- A 401 on a wrong signature doesn't mean the scheme is safe — test the **absent** signature separately; "verify only if present" is a common flaw.
+- A 401 on a wrong signature doesn't mean the scheme is safe: test the **absent** signature separately; "verify only if present" is a common flaw.
 - Decode the base64url payload first to learn the exact field to tamper (`role`).

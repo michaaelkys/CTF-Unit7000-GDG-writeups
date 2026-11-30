@@ -1,6 +1,6 @@
 [← All write-ups](../README.md)
 
-# 01. Phalanx Cipher (Cryptography)
+# Phalanx Cipher (Cryptography)
 
 **Event:** UNIT7000 CTF | **Category:** Cryptography | **Difficulty:** Easy | **Points:** <!-- TODO: points --> | **Date solved:** 2026-11-29
 
