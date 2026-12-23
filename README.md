@@ -2,6 +2,9 @@
 
 My write-ups for the UNIT7000 CTF (Zamboanga Cyber Defenders and Ethical Hackers Group). One Markdown file per challenge, sorted into a folder per category, with any solver script in a subfolder of the same name.
 
+> **AI-ASSISTED WORKFLOW**  
+> I led the triage, hands-on commands, and investigative pivots myself, using AI for **automation, solver script writing, and deep technical analysis.**
+
 Honestly, I really enjoyed this event. There was a solid spread: web, forensics, crypto, reversing, a Boot2Root box, and some genuinely creative OSINT. Every challenge taught me something. A few of them fought back a lot harder than their labels suggested (my notes on those are at the bottom).
 
 ## ← All write-ups
